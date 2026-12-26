@@ -1,0 +1,11 @@
+<div class="cubes">
+{% for number, cube in cubes %}
+<figure class="cube">
+<a class="still" href="{{ article.url }}cubes/{{ number }}.html" data-close="{{ text.close }}">
+<img src="{{ base }}stills/{{ cube.still }}" alt="{{ cube.caption }}" width="640" height="640" loading="lazy">
+<span class="play">{{ text.play if cube.moves else text.turn }}</span>
+</a>
+<figcaption>{{ cube.caption }}{% if cube.moves %} <code>{{ cube.moves }}</code>{% endif %}</figcaption>
+</figure>
+{% endfor %}
+</div>

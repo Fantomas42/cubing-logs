@@ -1,0 +1,62 @@
+:root {
+  color-scheme: light dark;
+  --paper: #f1f2f3; --ink: #15181b; --soft: #596067; --line: #cdd1d5;
+  --panel: #fff; --act: #0b4fd0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #14171a; --ink: #eceef0; --soft: #a0a8af; --line: #343a40;
+    --panel: #1d2125; --act: #7eacff;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 4rem;
+  background: var(--paper); color: var(--ink);
+  font: 1.0625rem/1.65 system-ui, sans-serif;
+}
+h1, h2, h3 { line-height: 1.25; text-wrap: balance; }
+h1 { margin: 1.5rem 0 .5rem; font-size: 2rem; }
+h2 { margin: 3.5rem 0 1rem; font-size: 1.5rem; }
+h3 { margin: 2rem 0 .5rem; font-size: 1.15rem; }
+a { color: var(--act); }
+:focus-visible { outline: 3px solid var(--act); outline-offset: 2px; }
+.lead { margin-top: 0; color: var(--soft); font-size: 1.15rem; }
+code {
+  padding: .1em .35em; border-radius: 4px; background: var(--panel);
+  font: .95em ui-monospace, monospace; overflow-wrap: anywhere;
+}
+table { display: block; overflow-x: auto; border-collapse: collapse; }
+th, td { padding: .4rem .8rem; border-bottom: 1px solid var(--line); text-align: left; }
+.articles { padding: 0; list-style: none; }
+.articles a { font-size: 1.25rem; font-weight: 600; }
+.articles p { margin: .25rem 0 1.5rem; color: var(--soft); }
+
+.cubes {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1.25rem; margin: 1.5rem 0;
+}
+@media (max-width: 30rem) {
+  .cubes { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem .75rem; }
+}
+.cube { width: 100%; max-width: 20rem; margin: 0 auto; }
+.cube.open { grid-column: 1 / -1; max-width: none; }
+.cube img { display: block; width: 100%; height: auto; }
+.still { display: block; position: relative; color: inherit; text-decoration: none; }
+.play {
+  display: block; width: fit-content; margin: 0 auto .5rem; padding: .3rem .9rem;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--panel);
+  font-size: .9375rem;
+}
+.still:hover .play { border-color: currentColor; }
+.cube iframe { display: block; width: 100%; height: 40rem; border: 0; }
+.close {
+  display: block; min-height: 2.75rem; margin: 0 auto .5rem; padding: 0 1rem;
+  border: 1px solid var(--line); border-radius: 6px; cursor: pointer;
+  background: var(--panel); color: inherit; font: inherit; font-size: .9375rem;
+}
+figcaption { color: var(--soft); font-size: .9375rem; line-height: 1.45; text-align: center; }
+figcaption code {
+  display: block; width: fit-content; margin: .35rem auto 0; color: var(--ink);
+}

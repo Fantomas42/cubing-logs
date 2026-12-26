@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}{{ article.title }} – {{ text.site }}{% endblock %}
+{% block description %}{{ article.description }}{% endblock %}
+{% block head %}
+<script src="{{ base }}static/cube.js" defer></script>
+{% endblock %}
+{% block body %}
+<nav><a href="{{ base }}{{ language }}/">{{ text.home }}</a></nav>
+<main>
+<article>
+<h1>{{ article.title }}</h1>
+<p class="lead">{{ article.description }}</p>
+{{ body | safe }}
+</article>
+</main>
+{% endblock %}

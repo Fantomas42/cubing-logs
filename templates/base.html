@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="{{ language }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{% block title %}{{ text.site }}{% endblock %}</title>
+<meta name="description" content="{% block description %}{{ text.tagline }}{% endblock %}">
+<link rel="icon" href="{{ base }}static/icon.svg">
+<link rel="stylesheet" href="{{ base }}static/style.css">
+{% block head %}{% endblock %}
+</head>
+<body>
+{% block body %}{% endblock %}
+</body>
+</html>

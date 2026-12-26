@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block body %}
+<header>
+<h1>{{ text.site }}</h1>
+<p class="lead">{{ text.tagline }}</p>
+</header>
+<main>
+<ul class="articles">
+{% for article in articles %}
+<li>
+<a href="{{ article.url }}">{{ article.title }}</a>
+<p>{{ article.description }}</p>
+</li>
+{% endfor %}
+</ul>
+</main>
+{% endblock %}

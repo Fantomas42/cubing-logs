@@ -1,0 +1,12 @@
+# Le rendu 3D n'est pas encore sur PyPI : viser la prochaine version publiée
+# dès qu'elle existe, puis relancer « python build.py --redraw ».
+cubing-algs[opengl] @ git+https://github.com/Fantomas42/cubing-algs@5bdd43a8cd09b95eb1fe079cf5fd7cb394c416e1
+Jinja2==3.1.6
+Markdown==3.11.5
+pillow==13.0.0
+
+# Contrôles
+mypy==2.4.1
+pytest==9.2.0
+ruff==0.17.7
+types-Markdown==3.11.4.20261223
