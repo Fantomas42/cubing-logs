@@ -85,10 +85,13 @@ class ReadCubeTestCase(unittest.TestCase):
         still = cube.look(build.STILL_OPTIONS, build.STILL_LOOK)
         player = cube.look(build.PLAYER_OPTIONS, build.PLAYER_LOOK)
 
-        self.assertEqual(still, {'image_size': 640, 'material': 'glass'})
-        self.assertEqual(
-            player, {'speed': 2.0, 'loop': 1, 'material': 'glass'},
-        )
+        self.assertEqual(still, {
+            'image_size': 900, 'palette': 'acid', 'material': 'glass',
+        })
+        self.assertEqual(player, {
+            'speed': 2.0, 'loop': 1, 'image_size': 900, 'hold_end': 0,
+            'palette': 'acid', 'material': 'glass',
+        })
 
     def test_mask_is_seen_by_the_reader(self) -> None:
         """A mask is written on the solved cube, as the reader holds it."""
@@ -101,14 +104,21 @@ class ReadCubeTestCase(unittest.TestCase):
                 seen = VCube(cube.options['mask'], check=False)
                 seen.rotate(' '.join(cube.start.history))
 
-                self.assertEqual(seen.state, masks.L1_MASK)
+                self.assertEqual(
+                    seen.state, masks.L1_MASK.replace('0', '2'),
+                )
 
     def test_masks_are_joined(self) -> None:
         """Two masks light what any of them does."""
         self.assertEqual(
-            build.read_mask('F2L_MASK | OLL_MASK'), masks.F2L_LL_MASK,
+            build.read_mask('F2L_MASK | OLL_MASK'),
+            masks.F2L_LL_MASK.replace('0', '2'),
         )
-        self.assertEqual(build.read_mask('3' * 54), '3' * 54)
+
+    def test_codes_of_a_mask_are_kept(self) -> None:
+        """A mask written code by code is left as its author wants it."""
+        for code in '03':
+            self.assertEqual(build.read_mask(code * 54), code * 54)
 
     def test_mistakes(self) -> None:
         """What means nothing is refused, with its article and its line."""
@@ -131,6 +141,53 @@ class ReadCubeTestCase(unittest.TestCase):
                     str(caught.exception),
                 )
                 self.assertIn(said, str(caught.exception))
+
+    def test_move_without_words(self) -> None:
+        """A move the player could not describe is refused, with its line."""
+        for move in ('3Rw', '2R', 'R . U'):
+            with (
+                self.subTest(move=move),
+                self.assertRaisesRegex(
+                    build.ArticleError, ':11: no words for the move',
+                ),
+            ):
+                build.read_cube(f'caption: Essai\nmoves: { move }\n', PATH, 10)
+
+    def test_moves_in_words(self) -> None:
+        """A move is told by what turns, and how."""
+        for move, told in (
+                ('R', 'la droite, un quart de tour'),
+                ("U'", 'le dessus, un quart, sens inverse'),
+                ('F2', 'le devant, un demi-tour'),
+                ('Rw2', 'la droite, sur deux couches, un demi-tour'),
+                ("r'", 'la droite, sur deux couches, un quart, sens inverse'),
+                ('M', 'la tranche du milieu, comme L, un quart de tour'),
+                ('y', 'tout le cube, comme U, un quart de tour'),
+        ):
+            with self.subTest(move=move):
+                self.assertEqual(build.tell_move(move, 'fr'), told)
+
+    def test_every_language_has_its_words(self) -> None:
+        """A language of the interface has all that goes with it."""
+        for words in (build.TURNED, build.WAYS, build.PARTS):
+            self.assertEqual(set(words), set(build.TEXTS))
+
+    def test_player_can_be_driven(self) -> None:
+        """The library still has what ``cube.js`` drives and restyles."""
+        page = build.read_cube(SEXY, PATH, 1).player()
+
+        for needed in (
+                'globalThis.cubingPlayers = players', 'this.recording',
+                'views[0]', 'this.dirty', 'this.stopAt', 'this.playing',
+                'this.time', 'this.end', 'move.start + move.duration',
+                '\n    switch() {', '\n    play() {', '\n    pause() {',
+                '\n    seek(time) {', '\n    hop(way) {', '\n    frame() {',
+                '\n    pass(delta) {', "class: 'player'", "class: 'stages'",
+                "class: 'stage'", "class: 'bar'", "class: 'moves'",
+        ):
+            with self.subTest(needed=needed):
+                # The whole page would be printed by assertIn
+                self.assertTrue(needed in page)
 
     def test_caption_is_needed(self) -> None:
         """A cube nobody describes is refused."""
@@ -177,6 +234,53 @@ class ReadArticleTestCase(FolderTestCase):
                 self.assertRaisesRegex(build.ArticleError, 'cannot be read'),
             ):
                 build.read_article(self.write_article(text))
+
+
+class ReadChaptersTestCase(FolderTestCase):
+    """Tests of the cutting of an article."""
+
+    def cut(self, text: str) -> tuple[str, list[build.Chapter]]:
+        """
+        Cut a text as an article is.
+
+        Returns:
+            What comes first, and the chapters.
+
+        """
+        article = build.read_article(self.write_article(text))
+
+        return build.read_chapters(
+            build.render_text(article, build.templates()), 'fr',
+        )
+
+    def test_chapters(self) -> None:
+        """A heading opens a chapter, whose number is set apart."""
+        intro, chapters = self.cut(
+            'Avant\n\n[TOC]\n\n## 1. Un\n\nA\n\n### Détail\n\n## Fin\n\nB\n',
+        )
+
+        self.assertEqual(intro.strip(), '<p>Avant</p>')
+        self.assertEqual(
+            [(chapter.anchor, chapter.number, chapter.title)
+             for chapter in chapters],
+            [('1-un', '1', 'Un'), ('fin', '', 'Fin')],
+        )
+        self.assertIn('Détail</h3>', chapters[0].body)
+        self.assertEqual(chapters[1].body.strip(), '<p>B</p>')
+
+    def test_without_chapter(self) -> None:
+        """A text without a heading is all in what comes first."""
+        self.assertEqual(self.cut('Avant\n'), ('<p>Avant</p>', []))
+
+    def test_parts(self) -> None:
+        """The goal and the trap are told from the other paragraphs."""
+        intro, _chapters = self.cut(
+            "**Le but.** A\n\n**L'erreur classique.** B\n\n**Autre.** C\n",
+        )
+
+        self.assertEqual(re.findall(r'<p.*?>', intro), [
+            '<p class="goal">', '<p class="trap">', '<p>',
+        ])
 
 
 class StillsTestCase(FolderTestCase):

@@ -5,12 +5,68 @@
 <script src="{{ base }}static/cube.js" defer></script>
 {% endblock %}
 {% block body %}
-<nav><a href="{{ base }}{{ language }}/">{{ text.home }}</a></nav>
-<main>
-<article>
+<nav class="top">
+<a class="home" href="{{ base }}{{ language }}/" title="{{ text.home }}">{{ text.site }}</a>
+<ol class="steps">
+{% for chapter in chapters if chapter.number %}
+<li><a href="#{{ chapter.anchor }}" title="{{ chapter.title | striptags }}">{{ chapter.number }}</a></li>
+{% endfor %}
+</ol>
+</nav>
+<header class="hero" style="--longest: {{ article.title.split() | map('length') | max }}">
+<div class="hero-text">
 <h1>{{ article.title }}</h1>
 <p class="lead">{{ article.description }}</p>
-{{ body | safe }}
+</div>
+<div class="hero-cube"><img src="{{ base }}stills/{{ hero }}" alt="" width="900" height="900"></div>
+</header>
+<div class="page">
+<nav class="contents" aria-label="{{ text.contents }}">
+<ol>
+{% for chapter in chapters %}
+<li><a href="#{{ chapter.anchor }}"><b>{{ chapter.number }}</b><span>{{ chapter.title | safe }}</span></a></li>
+{% endfor %}
+</ol>
+</nav>
+<main>
+<article>
+<div class="intro">{{ intro | safe }}</div>
+{% for chapter in chapters %}
+<section class="chapter" id="{{ chapter.anchor }}">
+<header>
+{% if chapter.number %}
+<span class="number">{{ chapter.number }}</span>
+{% endif %}
+<h2>{{ chapter.title | safe }}</h2>
+</header>
+<div class="body">{{ chapter.body | safe }}</div>
+</section>
+{% endfor %}
 </article>
 </main>
+<aside class="room">
+<section class="player" aria-label="{{ text.player }}" hidden
+  data-play="{{ text.play }}" data-pause="{{ text.pause }}"
+  data-free="{{ text.free }}" data-done="{{ text.done }}">
+<div class="field">
+<img alt="">
+<button type="button" class="front">{{ text.front }}</button>
+<button type="button" class="close">{{ text.close }}</button>
+</div>
+<div class="desk">
+<p class="name"></p>
+<p class="now"><b></b><span></span></p>
+<ol class="keys"></ol>
+<input type="range" min="0" max="1" step="0.001" value="0" aria-label="{{ text.time }}">
+<div class="bar">
+<button type="button" class="again" aria-label="{{ text.again }}"><svg viewBox="0 0 24 24"><path d="M5 5v14M20 5 9 12l11 7z"/></svg></button>
+<button type="button" class="back" aria-label="{{ text.back }}"><svg viewBox="0 0 24 24"><path d="M16 4 7 12l9 8"/></svg></button>
+<button type="button" class="play">{{ text.play }}</button>
+<button type="button" class="on" aria-label="{{ text.on }}"><svg viewBox="0 0 24 24"><path d="m8 4 9 8-9 8"/></svg></button>
+<button type="button" class="slow" aria-pressed="false">{{ text.slow }}</button>
+</div>
+</div>
+</section>
+</aside>
+</div>
 {% endblock %}

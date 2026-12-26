@@ -28,6 +28,7 @@ from cubing_algs.display.options import PictureOptions
 from cubing_algs.display.options import option_names
 from cubing_algs.display.options import resolve_option
 from cubing_algs.display.options import unknown_name
+from cubing_algs.display.palettes import register_palette
 from cubing_algs.parsing import parse_moves
 from cubing_algs.transform.invert import invert_moves
 from jinja2 import Environment
@@ -44,9 +45,17 @@ PUBLIC = ROOT / 'public'
 BASE = '/cubing-logs/'
 
 # The look of every cube of the site: a block may say otherwise.
-LOOK = {'orientation': 'DF'}
-STILL_LOOK = {'image_size': 640}
-PLAYER_LOOK = {'speed': 0.6, 'loop': 1}
+LOOK = {'orientation': 'DF', 'palette': 'acid', 'material': 'stickers'}
+STILL_LOOK = {'image_size': 900}
+PLAYER_LOOK = {'speed': 0.6, 'loop': 1, 'image_size': 900, 'hold_end': 0}
+
+register_palette('acid', {
+    'faces': (
+        '#FFFFFF', '#FF1F3D', '#00D65B', '#FFE500', '#FF7A00', '#2B2BFF',
+    ),
+    'cube_color': '#0A0A0A',
+    'masked_background': '#50554B',
+})
 
 STILL_OPTIONS = option_names(PictureOptions)
 PLAYER_OPTIONS = option_names(PageOptions)
@@ -61,7 +70,45 @@ TEXTS = {
         'play': 'Animer',
         'turn': 'Manipuler',
         'close': 'Fermer',
+        'pause': 'Pause',
+        'contents': 'Étapes',
+        'player': 'Lecteur',
+        'back': 'Coup précédent',
+        'on': 'Coup suivant',
+        'again': 'Revenir au début',
+        'slow': 'Lent',
+        'front': 'Recadrer',
+        'time': 'Avancement',
+        'free': 'Fais glisser le cube pour le tourner.',
+        'done': 'Terminé',
+        'move': 'coup',
+        'moves': 'coups',
     },
+}
+
+# A move in words: what turns, then how.
+TURNED = {
+    'fr': {
+        'U': 'le dessus', 'D': 'le dessous', 'F': 'le devant',
+        'B': "l'arrière", 'R': 'la droite', 'L': 'la gauche',
+        'M': 'la tranche du milieu, comme L',
+        'E': 'la tranche du milieu, comme D',
+        'S': 'la tranche du milieu, comme F',
+        'x': 'tout le cube, comme R', 'y': 'tout le cube, comme U',
+        'z': 'tout le cube, comme F',
+        'wide': 'sur deux couches',
+    },
+}
+WAYS = {
+    'fr': {
+        '': 'un quart de tour', "'": 'un quart, sens inverse',
+        '2': 'un demi-tour',
+    },
+}
+
+# The paragraphs with a look of their own, by the words they open with.
+PARTS = {
+    'fr': {'Le but.': 'goal', "L'erreur classique.": 'trap'},
 }
 DEFAULT_LANGUAGE = 'fr'
 
@@ -72,6 +119,9 @@ UNREAD_BLOCK = re.compile(r'^\s*(?:```|~~~)\s*cube\b', re.MULTILINE)
 HEADER = re.compile(r'\A---\n(.*?)^---\n', re.MULTILINE | re.DOTALL)
 CUBE_ROOM = re.compile(r'(?:<div data-cube="\d+"></div>\s*)+')
 RAW_MASK = re.compile(r'[0-4]{54}')
+MOVE = re.compile(r"([UDFBRL])(w?)('|2|)|([udfbrl]|[MESxyz])('|2|)")
+CHAPTER = re.compile(r'<h2 id="([^"]+)">(?:(\d+)\. )?(.*?)</h2>')
+CONTENTS = re.compile(r'<div class="toc">.*?</div>\s*', re.DOTALL)
 
 
 class ArticleError(Exception):
@@ -166,6 +216,22 @@ class Cube:
         return self.start.to_html(None, self.moves, **options).html
 
 
+# The cube opening every page, which no article holds.
+HERO = Cube(
+    "R U2 F' L2 D B' R2 U F D2 L' B2", '', 'Un cube mélangé', dict(LOOK),
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Chapter:
+    """A part of an article, under a heading of the second level."""
+
+    anchor: str
+    number: str
+    title: str
+    body: str
+
+
 @dataclass(frozen=True, slots=True)
 class Article:
     """An article, its cubes taken out of its text."""
@@ -227,7 +293,8 @@ def read_mask(text: str) -> str:
     Read a mask: names of ``cubing_algs.masks`` joined by ``|``, or codes.
 
     It is written from where the reader stands, as the solved cube is held,
-    and follows its stickers from there.
+    and follows its stickers from there. What a name leaves out is painted
+    in the one color of the masked stickers; codes are taken as they are.
 
     Args:
         text: The mask, as the block writes it.
@@ -249,7 +316,9 @@ def read_mask(text: str) -> str:
         if name not in known:
             raise ValueError(unknown_name('mask', name, known))
 
-    return masks.union_masks(*(getattr(masks, name) for name in names))
+    mask = masks.union_masks(*(getattr(masks, name) for name in names))
+
+    return mask.replace('0', '2')
 
 
 def turn_mask(mask: str, orientation: str) -> str:
@@ -274,6 +343,38 @@ def turn_mask(mask: str, orientation: str) -> str:
     return turned.state
 
 
+def tell_move(move: str, language: str) -> str:
+    """
+    Say a move in words.
+
+    Args:
+        move: The move, in the notation of the articles.
+        language: The language of the words.
+
+    Returns:
+        What turns, and how.
+
+    Raises:
+        ValueError: When there are no words for it.
+
+    """
+    found = MOVE.fullmatch(move)
+
+    if not found:
+        msg = f'no words for the move "{ move }"'
+        raise ValueError(msg)
+
+    face, wide, way, other, other_way = found.groups()
+    turned = TURNED[language]
+    name = face or other
+    told = [turned[name if name in turned else name.upper()]]
+
+    if wide or name not in turned:
+        told.append(turned['wide'])
+
+    return ', '.join([*told, WAYS[language][way or other_way or '']])
+
+
 def read_value(key: str, text: str) -> Any:  # ruff: ignore[any-type]
     """
     Read a value of a ``cube`` block.
@@ -286,7 +387,7 @@ def read_value(key: str, text: str) -> Any:  # ruff: ignore[any-type]
         The value, as the library takes it.
 
     Raises:
-        ValueError: When there is no such key.
+        ValueError: When there is no such key, or no words for a move.
 
     """
     if key not in BLOCK_KEYS:
@@ -297,7 +398,13 @@ def read_value(key: str, text: str) -> Any:  # ruff: ignore[any-type]
 
     if key in {'setup', 'moves'}:
         # Trusted, a move that does not exist would be left there
-        return str(parse_moves(text, trust_input=False))
+        moves = str(parse_moves(text, trust_input=False))
+
+        if key == 'moves':
+            for move in moves.split():
+                tell_move(move, DEFAULT_LANGUAGE)
+
+        return moves
 
     if key == 'mask':
         return read_mask(text)
@@ -437,7 +544,8 @@ def templates() -> Environment:
         autoescape=True, undefined=StrictUndefined,
         trim_blocks=True, lstrip_blocks=True,
     )
-    environment.globals['base'] = BASE
+    environment.globals |= {'base': BASE, 'hero': HERO.still}
+    environment.filters['tell_move'] = tell_move
 
     return environment
 
@@ -475,6 +583,38 @@ def render_text(article: Article, pages: Environment) -> str:
     markdown = Markdown(extensions=['tables', 'toc'])
 
     return CUBE_ROOM.sub(put, markdown.convert(article.text))
+
+
+def read_chapters(body: str, language: str) -> tuple[str, list[Chapter]]:
+    """
+    Cut the body of an article into its chapters.
+
+    The table of contents is left out: the page has its own.
+
+    Args:
+        body: The HTML of the body.
+        language: The language of the article.
+
+    Returns:
+        What comes before the first chapter, and the chapters.
+
+    """
+    body = CONTENTS.sub('', body)
+
+    for words, part in PARTS[language].items():
+        body = body.replace(
+            f'<p><strong>{ words }</strong>',
+            f'<p class="{ part }"><strong>{ words }</strong>',
+        )
+
+    intro, *rest = CHAPTER.split(body)
+
+    return intro, [
+        Chapter(anchor, number or '', title, text)
+        for anchor, number, title, text in zip(
+            *(rest[start::4] for start in range(4)), strict=True,
+        )
+    ]
 
 
 def draw_stills(
@@ -518,7 +658,10 @@ def check_stills(articles: list[Article], folder: Path = STILLS) -> None:
         ArticleError: When one is missing, saying what to do.
 
     """
-    missing = [
+    missing = (
+        [] if (folder / HERO.still).is_file() else [HERO.caption]
+    )
+    missing += [
         f'{ article.language }/{ article.slug }: { cube.caption }'
         for article in articles
         for cube in article.cubes
@@ -554,15 +697,19 @@ def write_site(
 
     shutil.copytree(ROOT / 'static', public / 'static')
     (public / 'stills').mkdir()
+    shutil.copy(stills / HERO.still, public / 'stills')
 
     for article in articles:
         folder = public / article.language / article.slug
         (folder / 'cubes').mkdir(parents=True)
+        intro, chapters = read_chapters(
+            render_text(article, pages), article.language,
+        )
         (folder / 'index.html').write_text(
             pages.get_template('article.html').render(
                 article=article, language=article.language,
                 text=TEXTS[article.language],
-                body=render_text(article, pages),
+                intro=intro, chapters=chapters,
             ), encoding='utf-8',
         )
 
@@ -680,7 +827,7 @@ def main() -> None:
 
         if not arguments.no_draw:
             draw_stills(
-                list(every_cube(articles)), redraw=arguments.redraw,
+                [HERO, *every_cube(articles)], redraw=arguments.redraw,
             )
 
         check_stills(articles)

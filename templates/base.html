@@ -7,6 +7,7 @@
 <title>{% block title %}{{ text.site }}{% endblock %}</title>
 <meta name="description" content="{% block description %}{{ text.tagline }}{% endblock %}">
 <link rel="icon" href="{{ base }}static/icon.svg">
+<link rel="preload" href="{{ base }}static/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ base }}static/style.css">
 {% block head %}{% endblock %}
 </head>

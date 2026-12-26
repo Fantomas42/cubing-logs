@@ -1,11 +1,18 @@
 <div class="cubes">
 {% for number, cube in cubes %}
+{% set moves = cube.moves.split() %}
 <figure class="cube">
-<a class="still" href="{{ article.url }}cubes/{{ number }}.html" data-close="{{ text.close }}">
-<img src="{{ base }}stills/{{ cube.still }}" alt="{{ cube.caption }}" width="640" height="640" loading="lazy">
-<span class="play">{{ text.play if cube.moves else text.turn }}</span>
+<a class="still" href="{{ article.url }}cubes/{{ number }}.html">
+<img src="{{ base }}stills/{{ cube.still }}" alt="{{ cube.caption }}" width="900" height="900" loading="lazy">
+<span class="act">{{ text.play if moves else text.turn }}</span>
 </a>
-<figcaption>{{ cube.caption }}{% if cube.moves %} <code>{{ cube.moves }}</code>{% endif %}</figcaption>
+<figcaption>
+<span class="caption">{{ cube.caption }}</span>
+{% if moves %}
+<span class="count">{{ moves | length }} {{ text.moves if moves | length > 1 else text.move }}</span>
+<ol class="moves">{% for move in moves %}<li data-told="{{ move | tell_move(article.language) }}">{{ move }}</li> {% endfor %}</ol>
+{% endif %}
+</figcaption>
 </figure>
 {% endfor %}
 </div>

@@ -1,17 +1,22 @@
 {% extends 'base.html' %}
 {% block body %}
-<header>
+<header class="hero" style="--longest: {{ text.site.split() | map('length') | max }}">
+<div class="hero-text">
 <h1>{{ text.site }}</h1>
 <p class="lead">{{ text.tagline }}</p>
+</div>
+<div class="hero-cube"><img src="{{ base }}stills/{{ hero }}" alt="" width="900" height="900"></div>
 </header>
-<main>
-<ul class="articles">
+<main class="articles">
 {% for article in articles %}
-<li>
-<a href="{{ article.url }}">{{ article.title }}</a>
-<p>{{ article.description }}</p>
-</li>
+<a class="entry" href="{{ article.url }}">
+<img src="{{ base }}stills/{{ article.cubes[-1].still if article.cubes else hero }}" alt="" width="900" height="900">
+<span class="entry-text">
+<strong>{{ article.title }}</strong>
+<span>{{ article.description }}</span>
+</span>
+<time datetime="{{ article.date }}">{{ article.date.split('-') | reverse | join('.') }}</time>
+</a>
 {% endfor %}
-</ul>
 </main>
 {% endblock %}
